@@ -1,0 +1,15 @@
+app_name: multilingual-stt
+model_id: ai-sage/GigaAM-Multilingual-v2
+model_revision: c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8
+default_language: auto
+future_context_ms: 320
+max_concurrent_streams: 10
+max_pending_requests: 20
+stream_idle_timeout_seconds: 60
+max_stream_duration_seconds: 3600
+vad_enabled: true
+vad_threshold: 0.015
+min_speech_duration_ms: 200
+min_silence_duration_ms: 500
+speech_pre_roll_ms: 200
+metrics_enabled: true

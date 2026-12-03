@@ -1,0 +1,6 @@
+device: cpu
+inference_backend: pytorch_cpu
+model_precision: fp32
+allow_cpu_fallback: false
+cpu_intra_op_threads: 4
+cpu_inter_op_threads: 1

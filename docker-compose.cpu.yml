@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/cpu/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEVICE: cpu
+      PORT: 8000
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-pytorch_cpu}
+      MODEL_PRECISION: ${MODEL_PRECISION:-fp32}
+      MODEL_CACHE_DIR: /models
+    volumes:
+      - model-cache:/models
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 16G
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/frontend/Dockerfile
+    ports: ["${STT_FRONTEND_PORT:-8091}:8080"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  model-cache:

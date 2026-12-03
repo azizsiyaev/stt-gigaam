@@ -1,0 +1,4 @@
+device: cuda
+inference_backend: pytorch_cuda
+model_precision: fp16
+allow_cpu_fallback: false

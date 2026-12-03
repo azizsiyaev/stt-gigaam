@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "multilingual-stt"
+version = "0.1.0"
+description = "Production-oriented Russian and Uzbek streaming STT service for GigaAM Multilingual v2"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi==0.165.0",
+  "uvicorn[standard]==0.34.2",
+  "pydantic==2.11.4",
+  "pydantic-settings==2.9.1",
+  "python-multipart==0.0.31",
+  "numpy==2.2.5",
+  "PyYAML==6.0.2",
+  "prometheus-client==0.21.1",
+  "structlog==25.3.0",
+  "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+gigaam = [
+  "transformers==4.51.3",
+  "hydra-core==1.3.2",
+  "omegaconf==2.3.0",
+  "sentencepiece==0.2.0",
+  "soundfile==0.13.1",
+]
+torch = ["torch==2.7.0", "torchaudio==2.7.0"]
+onnx-cpu = ["onnx==1.17.0", "onnxruntime==1.21.1"]
+test = [
+  "pytest==9.0.3",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==6.1.1",
+  "ruff==0.11.10",
+  "mypy==1.15.0",
+  "types-PyYAML==6.0.12.20250516",
+  "jiwer==3.1.0",
+  "websockets==15.0.1",
+]
+
+[project.scripts]
+stt-server = "stt.main:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stt"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+markers = [
+  "integration: requires model artifacts or external binaries",
+  "gpu: requires an NVIDIA CUDA device",
+  "slow: long-running test",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+branch = true
+source = ["stt"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["stt"]
+plugins = ["pydantic.mypy"]

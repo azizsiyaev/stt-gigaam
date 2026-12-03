@@ -1,0 +1,13 @@
+{
+  "title": "Multilingual STT",
+  "uid": "multilingual-stt",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "panels": [
+    {"type":"stat","title":"Active streams","targets":[{"expr":"stt_active_streams"}],"gridPos":{"x":0,"y":0,"w":6,"h":4}},
+    {"type":"timeseries","title":"P95 inference latency","targets":[{"expr":"histogram_quantile(0.95, sum(rate(stt_inference_duration_seconds_bucket[5m])) by (le, backend))"}],"gridPos":{"x":6,"y":0,"w":9,"h":8}},
+    {"type":"timeseries","title":"Stream errors","targets":[{"expr":"sum(rate(stt_stream_errors_total[5m])) by (code)"}],"gridPos":{"x":15,"y":0,"w":9,"h":8}},
+    {"type":"timeseries","title":"Audio throughput","targets":[{"expr":"sum(rate(stt_audio_seconds_processed_total[5m])) by (mode)"}],"gridPos":{"x":0,"y":8,"w":12,"h":8}},
+    {"type":"timeseries","title":"First partial P95","targets":[{"expr":"histogram_quantile(0.95, sum(rate(stt_first_partial_latency_seconds_bucket[5m])) by (le))"}],"gridPos":{"x":12,"y":8,"w":12,"h":8}}
+  ]
+}

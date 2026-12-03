@@ -1,0 +1,35 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/gpu/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEVICE: cuda
+      PORT: 8000
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-pytorch_cuda}
+      MODEL_PRECISION: ${MODEL_PRECISION:-fp16}
+      MODEL_CACHE_DIR: /models
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+    volumes:
+      - model-cache:/models
+    gpus: all
+    restart: unless-stopped
+    shm_size: 2gb
+    deploy:
+      resources:
+        limits:
+          memory: 32G
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/frontend/Dockerfile
+    ports: ["${STT_FRONTEND_PORT:-8091}:8080"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  model-cache:
