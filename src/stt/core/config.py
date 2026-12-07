@@ -9,7 +9,8 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Language = Literal["auto", "ru", "uz"]
-BackendName = Literal["mock", "pytorch_cpu", "pytorch_cuda", "onnx_cpu", "onnx_cuda"]
+DeviceName = Literal["cpu", "cuda", "mps"]
+BackendName = Literal["mock", "pytorch_cpu", "pytorch_cuda", "pytorch_mps", "onnx_cpu", "onnx_cuda"]
 Precision = Literal["fp32", "fp16", "int8"]
 
 
@@ -29,7 +30,7 @@ class Settings(BaseSettings):
     model_revision: str = "c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8"
     model_cache_dir: Path = Path("models")
     model_load_on_startup: bool = True
-    device: Literal["cpu", "cuda"] = "cpu"
+    device: DeviceName = "cpu"
     inference_backend: BackendName = "pytorch_cpu"
     model_precision: Precision = "fp32"
     allow_cpu_fallback: bool = False
@@ -84,10 +85,16 @@ class Settings(BaseSettings):
         wants_cuda = self.device == "cuda" or self.inference_backend.endswith("cuda")
         if wants_cuda and self.inference_backend.endswith("cpu"):
             raise ValueError("CUDA device cannot use a CPU-only backend")
+        if self.device == "mps" and self.inference_backend != "pytorch_mps":
+            raise ValueError("Metal requires INFERENCE_BACKEND=pytorch_mps")
+        if self.inference_backend == "pytorch_mps" and self.device == "cuda":
+            raise ValueError("The PyTorch Metal backend requires an MPS device")
         if self.model_precision == "fp16" and self.inference_backend.endswith("cpu"):
             raise ValueError("FP16 is not supported by the configured CPU backend")
         if self.model_precision == "int8" and not self.inference_backend.startswith("onnx"):
             raise ValueError("INT8 requires an ONNX backend")
+        if self.inference_backend == "pytorch_mps" and self.model_precision != "fp32":
+            raise ValueError("The PyTorch Metal backend requires FP32")
         return self
 
     @classmethod

@@ -1,4 +1,4 @@
-.PHONY: install download-model export-onnx quantize validate-model run-cpu run-gpu docker-cpu docker-gpu test test-unit test-integration test-e2e test-gpu benchmark-accuracy benchmark-concurrency lint format typecheck coverage monitoring sonarqube sonar-scan security-scan clean frontend
+.PHONY: install download-model export-onnx quantize validate-model run-cpu run-gpu run-metal docker-cpu docker-gpu test test-unit test-integration test-e2e test-gpu benchmark-accuracy benchmark-concurrency lint format typecheck coverage monitoring sonarqube sonar-scan security-scan clean frontend
 
 install:
 	uv sync --extra test
@@ -21,6 +21,11 @@ run-cpu:
 
 run-gpu:
 	DEVICE=cuda INFERENCE_BACKEND=pytorch_cuda MODEL_PRECISION=fp16 uv run --extra gigaam --extra torch stt-server
+
+run-metal:
+	HOST=127.0.0.1 DEVICE=mps INFERENCE_BACKEND=pytorch_mps MODEL_PRECISION=fp32 \
+		HF_HOME="$${HF_HOME:-$$(pwd)/models/huggingface}" \
+		uv run --frozen --extra gigaam --extra torch stt-server
 
 docker-cpu:
 	docker compose -f docker-compose.cpu.yml up -d --build

@@ -189,3 +189,33 @@ def test_load_model_rejects_missing_cuda(monkeypatch, tmp_path) -> None:
     )
     with pytest.raises(ConfigurationError, match="no CUDA"):
         GigaAMEngine(settings).load_model()
+
+
+def test_metal_model_requires_mps_and_selects_it(monkeypatch) -> None:
+    mps = SimpleNamespace(is_available=lambda: False)
+    model = SimpleNamespace(eval=lambda: model)
+
+    def load(*args, **kwargs):
+        assert kwargs["device"] == "mps"
+        assert kwargs["fp16_encoder"] is False
+        return model
+
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(backends=SimpleNamespace(mps=mps)))
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(
+            AutoModel=SimpleNamespace(
+                from_pretrained=load,
+            )
+        ),
+    )
+    engine = GigaAMEngine(Settings(device="mps", inference_backend="pytorch_mps"))
+    with pytest.raises(ConfigurationError, match="MPS is unavailable"):
+        engine.load_model()
+    assert engine.get_health_status()["loaded"] is False
+
+    mps.is_available = lambda: True
+    engine.load_model()
+    assert engine.model is model
+    assert engine.get_model_info().device == "mps"

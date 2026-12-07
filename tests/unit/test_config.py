@@ -32,6 +32,13 @@ def test_cpu_rejects_fp16() -> None:
         Settings(inference_backend="pytorch_cpu", model_precision="fp16")
 
 
+def test_metal_precision_and_backend_validation() -> None:
+    with pytest.raises(ValidationError, match="FP32"):
+        Settings(device="mps", inference_backend="pytorch_mps", model_precision="fp16")
+    with pytest.raises(ValidationError, match="pytorch_mps"):
+        Settings(device="mps", inference_backend="pytorch_cpu")
+
+
 def test_yaml_profiles_merge(tmp_path) -> None:
     base = tmp_path / "base.yaml"
     profile = tmp_path / "profile.yaml"

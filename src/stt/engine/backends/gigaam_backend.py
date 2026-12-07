@@ -3,13 +3,14 @@ from __future__ import annotations
 import tempfile
 import threading
 import wave
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from stt.audio.types import FloatAudio
-from stt.core.config import Language, Settings
+from stt.core.config import DeviceName, Language, Settings
 from stt.core.exceptions import ConfigurationError, ModelNotReadyError
 from stt.engine.base import InferenceEngine, InferenceResult, ModelInfo, StreamHandle, WordTimestamp
 
@@ -92,17 +93,30 @@ class GigaAMEngine(InferenceEngine):
     def is_onnx(self) -> bool:
         return self.settings.inference_backend.startswith("onnx")
 
+    @property
+    def device(self) -> DeviceName:
+        if self.settings.inference_backend.endswith("cuda"):
+            return "cuda"
+        if self.settings.inference_backend == "pytorch_mps":
+            return "mps"
+        return "cpu"
+
     def load_model(self) -> None:
         try:
-            import torch  # type: ignore[import-not-found]
-            from transformers import AutoModel  # type: ignore[import-not-found]
+            torch = import_module("torch")
+            auto_model = import_module("transformers").AutoModel
         except ImportError as exc:  # pragma: no cover - exercised in deployment images
             raise ConfigurationError(
                 "GigaAM dependencies are not installed; install the torch or ONNX service extra"
             ) from exc
 
-        wants_cuda = self.settings.inference_backend.endswith("cuda")
-        if wants_cuda and not torch.cuda.is_available():
+        device = self.device
+        if device == "mps" and not torch.backends.mps.is_available():
+            raise ConfigurationError(
+                "Metal was requested but PyTorch MPS is unavailable; "
+                "run the server natively on a supported Mac"
+            )
+        if device == "cuda" and not torch.cuda.is_available():
             if not self.settings.allow_cpu_fallback:
                 raise ConfigurationError(
                     "CUDA was explicitly requested but no CUDA device is available"
@@ -111,8 +125,7 @@ class GigaAMEngine(InferenceEngine):
                 "CPU fallback requires an explicitly selected CPU backend; "
                 "refusing a silent backend change"
             )
-        device = "cuda" if wants_cuda else "cpu"
-        self.model = AutoModel.from_pretrained(
+        self.model = auto_model.from_pretrained(
             self.settings.model_id,
             revision=self.settings.model_revision,
             trust_remote_code=True,
@@ -248,7 +261,7 @@ class GigaAMEngine(InferenceEngine):
             model_id=self.settings.model_id,
             revision=self.settings.model_revision,
             backend=self.settings.inference_backend,
-            device="cuda" if self.settings.inference_backend.endswith("cuda") else "cpu",
+            device=self.device,
             precision=self.settings.model_precision,
             timestamps=not self.is_onnx,
             extra={"upstream_revision": "e9bbf2e773eedd217c6f0d3b89b9728c41332b7d"},

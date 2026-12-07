@@ -57,6 +57,18 @@ make run-cpu
 
 The first model preparation requires network access. Runtime can be offline when cache and code artifacts are present. Production should review and vendor the pinned `trust_remote_code` implementation.
 
+### Apple Silicon Metal
+
+Run the API directly on macOS with native ARM64 Python, FFmpeg, and PyTorch MPS. The Metal launcher selects `pytorch_mps` with FP32 and binds to loopback on port `8010` by default. It uses the existing model cache configuration and downloads the pinned checkpoint if needed.
+
+```bash
+make run-metal
+# In a second terminal, after installing the frontend dependencies
+make frontend
+```
+
+Open `http://localhost:5173` for the demo or `http://127.0.0.1:8010/docs` for the API. The `/v1/info` endpoint reports `device: "mps"` when using Metal.
+
 ## Docker deployments
 
 Prepare `.env`, then:
@@ -112,8 +124,8 @@ The server emits `session.started`, `speech.started`, `speech.ended`, `transcrip
 All settings are environment variables. Important controls include:
 
 ```text
-DEVICE=cpu|cuda
-INFERENCE_BACKEND=mock|pytorch_cpu|pytorch_cuda|onnx_cpu|onnx_cuda
+DEVICE=cpu|cuda|mps
+INFERENCE_BACKEND=mock|pytorch_cpu|pytorch_cuda|pytorch_mps|onnx_cpu|onnx_cuda
 MODEL_PRECISION=fp32|fp16|int8
 ALLOW_CPU_FALLBACK=false
 FUTURE_CONTEXT_MS=160|320|640
